@@ -109,4 +109,11 @@ describe("validateFilterString", () => {
         const filterString = 'name = "John \\"Doe\\""';
         expect(new Filter("parsed", columns, "").validateFilterString(filterString)).toBe(true);
     });
+    it("should validate filter strings with case-insensitive function operators, list operators, and connectors", () => {
+        const filter = new Filter("parsed", columns, "");
+        expect(filter.validateFilterString("notmissing(RACE)")).toBe(true);
+        expect(filter.validateFilterString("NOTMISSING(RACE) AND MISSING(isActive)")).toBe(true);
+        expect(filter.validateFilterString("age IN (13, 14) Or age NotIn (15, 16)")).toBe(true);
+        expect(filter.validateFilterString('name = "John" aNd (Missing(age) oR NotMissing(RACE))')).toBe(true);
+    });
 });

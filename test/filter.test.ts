@@ -997,3 +997,35 @@ test("Filter with multiple priorities evaluates correctly", async () => {
     expect(filter.filterRow(rows[2])).toBe(true);
     expect(filter.filterRow(rows[3])).toBe(false);
 });
+
+test("Filter handles operators and connectors case-insensitively in BasicFilter objects", async () => {
+    const filter = new Filter(
+        "parsed",
+        [
+            { name: "name", dataType: "string" },
+            { name: "age", dataType: "number" },
+            { name: "isActive", dataType: "boolean" },
+        ],
+        {
+            conditions: [
+                { variable: "name", operator: "notContains" as StringOperator, value: "John" },
+                { variable: "age", operator: "notmissing" as StringOperator, value: null, isFunction: true },
+                { variable: "isActive", operator: "MISSING" as StringOperator, value: null, isFunction: true },
+            ],
+            connectors: ["AND" as Connector, "OR" as Connector],
+        },
+    );
+
+    expect(filter.toBasicFilter()).toEqual({
+        conditions: [
+            { variable: "name", operator: "notcontains", value: "John" },
+            { variable: "age", operator: "notMissing", value: null, isFunction: true },
+            { variable: "isActive", operator: "missing", value: null, isFunction: true },
+        ],
+        connectors: ["and", "or"],
+    });
+    expect(filter.toString()).toBe('name !? "John" and notMissing(age) or missing(isActive)');
+    expect(filter.filterRow(["Alice", 30, true])).toBe(true);
+    expect(filter.filterRow(["Johnny", 30, true])).toBe(false);
+    expect(filter.filterRow(["Johnny", 30, null])).toBe(true);
+});
