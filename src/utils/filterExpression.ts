@@ -1,5 +1,6 @@
 import { BasicFilter, ColumnMetadataParsed, Connector, FilterCondition, ItemTypeParsed, ExpressionNode } from "../interfaces/filter";
 import { operatorLabels, operatorLabelsInverse } from "./constants";
+import { normalizeOperator } from "./normalize";
 import { filterRegex } from "./filterRegex";
 import makeRegexStrict from "./makeRegexStrict";
 
@@ -146,7 +147,7 @@ export const parseConditionString = (
 
         return {
             variable,
-            operator: functionMatch[1] as FilterCondition["operator"],
+            operator: normalizeOperator(functionMatch[1]),
             value: null,
             isFunction: true,
         };
@@ -437,7 +438,8 @@ export const buildExpressionTree = (
 };
 
 export const conditionToString = (condition: FilterCondition): string => {
-    const { compareVariable, isFunction, operator, value, variable } = condition;
+    const { compareVariable, isFunction, value, variable } = condition;
+    const operator = normalizeOperator(condition.operator);
 
     if (isFunction) {
         return `${operator}(${variable})`;

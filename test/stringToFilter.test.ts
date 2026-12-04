@@ -443,4 +443,19 @@ describe("stringToFilter", () => {
 
         expect(basicFilter).toEqual(expectedFilter);
     });
+    it("should parse function operators case-insensitively", () => {
+        const filterString = 'name = "John" OR notmissing(age) AND MISSING(isActive)';
+        const filter = new Filter("parsed", columns, filterString);
+
+        expect(filter.toBasicFilter()).toEqual({
+            conditions: [
+                { variable: "name", operator: "eq", value: "John" },
+                { variable: "age", operator: "notMissing", value: null, isFunction: true },
+                { variable: "isActive", operator: "missing", value: null, isFunction: true },
+            ],
+            connectors: ["or", "and"],
+        });
+        expect(filter.filterRow(["Doe", null, 25, null, null])).toBe(true);
+        expect(filter.filterRow(["Doe", null, null, null, null])).toBe(false);
+    });
 });

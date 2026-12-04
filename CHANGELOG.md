@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.3]
+### Bug
+- Making operators and connectors case-insensitive.
+
 ## [0.2.2]
 ### Bug
 - Options are not saved when updating a filter using string.

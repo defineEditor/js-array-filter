@@ -9,6 +9,7 @@ import {
     ExpressionNode,
     FilterCondition,
 } from "../interfaces/filter";
+import { normalizeConnector, normalizeOperator } from "../utils/normalize";
 import { buildExpressionTree, filterExpressionToString, parseFilterString } from "../utils/filterExpression";
 import stringToFilter from "../utils/stringToFilter";
 
@@ -137,7 +138,13 @@ class Filter {
             });
         };
 
-        const variableIndeces = filter.conditions.map((condition) => {
+        const normalizedConditions = filter.conditions.map((condition) => ({
+            ...condition,
+            operator: normalizeOperator(condition.operator),
+        }));
+        const normalizedConnectors = filter.connectors.map((connector) => normalizeConnector(connector));
+
+        const variableIndeces = normalizedConditions.map((condition) => {
             const index = getColumnIndex(condition.variable);
             if (index === -1) {
                 throw new Error(`Variable ${condition.variable} not found`);
@@ -146,16 +153,16 @@ class Filter {
         });
 
         // Check the number of connectors corresponds to the number of variables;
-        if (filter.conditions.length > 0 && filter.conditions.length - 1 !== filter.connectors.length) {
+        if (normalizedConditions.length > 0 && normalizedConditions.length - 1 !== normalizedConnectors.length) {
             throw new Error("Number of logical connectors must be equal to the number of conditions minus one");
         }
 
-        if (filter.connectorPriorities !== undefined && filter.connectorPriorities.length !== filter.connectors.length) {
+        if (filter.connectorPriorities !== undefined && filter.connectorPriorities.length !== normalizedConnectors.length) {
             throw new Error("Number of connector priorities must be equal to the number of connectors");
         }
 
-        const compareVariableIndeces = filter.conditions.some((condition) => condition.compareVariable !== undefined)
-            ? filter.conditions.map((condition, conditionIndex) => {
+        const compareVariableIndeces = normalizedConditions.some((condition) => condition.compareVariable !== undefined)
+            ? normalizedConditions.map((condition, conditionIndex) => {
                   if (condition.compareVariable === undefined) {
                       return null;
                   }
@@ -180,6 +187,8 @@ class Filter {
 
         return {
             ...filter,
+            conditions: normalizedConditions,
+            connectors: normalizedConnectors,
             variableIndeces,
             compareVariableIndeces,
             variableTypes,
